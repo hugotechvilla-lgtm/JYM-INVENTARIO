@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>JYM STORE — Sistema de Control & Inventario</title>
+  <link rel="stylesheet" href="styles.css?v=2.1">
+  <!-- JsBarcode Offline Local -->
+  <script src="jsbarcode.min.js"></script>
+</head>
+<body>
+
+  <!-- HEADER PRINCIPAL -->
+  <header class="main-header">
+    <div class="brand-container">
+      <img src="logo.png" alt="JYM STORE Logo" class="brand-logo" onerror="this.style.display='none'">
+      <div class="brand-text">
+        <h1>JYM <span>STORE</span></h1>
+        <div class="brand-subtitle">TECNOLOGÍA QUE TE CONECTA</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <!-- BOTÓN SELECTOR DE FONDO: NEGRO / BLANCO -->
+      <button id="btnToggleTema" class="btn-theme-toggle no-print" onclick="alternarTema()" title="Cambiar fondo entre Negro y Blanco">
+        <span id="txtIconoTema">🌙</span>
+        <span id="txtLabelTema">Fondo Negro</span>
+      </button>
+
+      <div class="badge-online">
+        <span class="pulse-dot"></span>
+        <span id="txtEstadoServidor">SISTEMA ACTIVO</span>
+      </div>
+      <span id="txtIpLocal" style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace;"></span>
+    </div>
+  </header>
+
+  <!-- PESTAÑAS DE NAVEGACIÓN -->
+  <nav class="nav-tabs no-print">
+    <button class="tab-btn active" onclick="cambiarPestana('inventario')">📦 Inventario de Bodegas</button>
+    <button class="tab-btn" onclick="cambiarPestana('ingreso')">📥 Ingreso de Mercancía</button>
+    <button class="tab-btn" onclick="cambiarPestana('pistola')">⚡ Modo Pistola / Escáner</button>
+    <button class="tab-btn" onclick="cambiarPestana('traslado')">🚚 Nueva Remisión / Traslado</button>
+    <button class="tab-btn" onclick="cambiarPestana('remisiones')">📋 Historial de Remisiones</button>
+    <button class="tab-btn" onclick="cambiarPestana('cuentas')">💰 Cuentas de Locales</button>
+    <button class="tab-btn" onclick="cambiarPestana('proveedores')">🚢 Proveedores</button>
+    <button class="tab-btn" onclick="cambiarPestana('dashboard')">👑 Panel del Dueño</button>
+  </nav>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="main-content">
+
+    <!-- ==========================================
+         VISTA 1: INVENTARIO GENERAL MULTI-BODEGA
+         ========================================== -->
+    <section id="view-inventario" class="view-section active">
+      <div class="toolbar no-print">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="filtroInventario" placeholder="Buscar por código, accesorio o modelo..." oninput="filtrarInventario()">
+        </div>
+        <select id="filtroCategoria" class="filter-select" onchange="filtrarInventario()">
+          <option value="TODAS">Todas las Categorías</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📦</span> Stock por Ubicación (3 Bodegas & 3 Locales)
+          </div>
+          <span id="contadorProductos" class="badge badge-stock">8 Productos</span>
+        </div>
+        <div class="table-container">
+          <table id="tablaInventario">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Accesorio / Modelo</th>
+                <th>Categoría</th>
+                <th>Calidad</th>
+                <th>Bodega 1<br><small style="color:var(--text-muted)">Principal</small></th>
+                <th>Bodega 2<br><small style="color:var(--text-muted)">Reserva</small></th>
+                <th>Bodega 3<br><small style="color:var(--text-muted)">Accesorios</small></th>
+                <th>Local 1</th>
+                <th>Local 2</th>
+                <th>Local 3</th>
+                <th>Stock Total</th>
+                <th>Costo</th>
+                <th class="no-print">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyInventario">
+              <!-- Renderizado dinámico -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA: INGRESO DE MERCANCÍA (ENTRADA DE STOCK)
+         ========================================== -->
+    <section id="view-ingreso" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📥</span> Ingreso de Mercancía & Abastecimiento a Bodegas
+          </div>
+          <span class="badge badge-code" id="badgeEstadoIngreso">Modo Entrada</span>
+        </div>
+
+        <!-- Formulario Principal -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <!-- Columna Izquierda: Identificación del Producto -->
+          <div>
+            <div class="form-group">
+              <label>1. Código de Barras (Escanea la caja o genera uno nuevo):</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="ingresoCodigo" class="form-control" placeholder="🎯 Pistolea aquí o escribe código..." style="font-family: monospace; font-size: 1.15rem; font-weight: 700;">
+                <button type="button" class="btn btn-secondary" onclick="generarCodigoParaIngreso()">⚡ Generar</button>
+              </div>
+              <small id="hintIngresoCodigo" style="color: var(--neon-green); font-size: 0.8rem; display: block; margin-top: 4px;">
+                Al pistolear un producto existente, se rellenarán sus datos automáticamente.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>2. Nombre del Accesorio / Producto:</label>
+              <input type="text" id="ingresoNombre" class="form-control" placeholder="Ej: Cargador 20W Carga Rápida Tipo C" oninput="actualizarStickerEnVivo()">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Categoría:</label>
+                <select id="ingresoCategoria" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label>Compatibilidad / Modelo:</label>
+                <input type="text" id="ingresoModelo" class="form-control" placeholder="Ej: iPhone 11 al 15, Universal..." oninput="actualizarStickerEnVivo()">
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Calidad del Accesorio:</label>
+                <select id="ingresoCalidad" class="form-control" style="font-weight: 700;">
+                  <option value="Original" selected>⭐ Original</option>
+                  <option value="Réplica">⚡ Réplica</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Letras Claves (Proveedor):</label>
+                <input type="text" id="ingresoLetrasClave" class="form-control" placeholder="Ej: HV, SZ, LMY..." maxlength="15" style="text-transform: uppercase; font-weight: 800; font-family: monospace;" oninput="actualizarStickerEnVivo()">
+              </div>
+            </div>
+
+            <!-- Vista Previa del Sticker: SOLO Nombre, Código de Barras, Código y Letras Claves -->
+            <div style="margin-top: 14px;">
+              <label style="font-size: 0.82rem; color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 600;">
+                🏷️ Vista Previa del Sticker Adhesivo:
+              </label>
+              <div id="previewStickerIngresoCard" style="background: #ffffff; color: #111; padding: 14px 16px; border-radius: 8px; border: 2px dashed #999; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                  <div id="previewStickerNombre" style="font-size: 0.95rem; font-weight: 800; color: #000; text-transform: uppercase; text-align: left; line-height: 1.2; flex: 1;">
+                    NOMBRE DEL ACCESORIO
+                  </div>
+                  <div id="previewStickerClave" style="font-size: 0.95rem; font-weight: 900; font-family: monospace; color: #000; border: 1.5px solid #000; padding: 2px 7px; border-radius: 4px; white-space: nowrap; display: none;">
+                  </div>
+                </div>
+                <div style="background: #fff; padding: 2px; text-align: center;">
+                  <svg id="previewBarcodeIngresoSvg"></svg>
+                </div>
+              </div>
+
+              <!-- Botón directo para imprimir la cantidad de stickers de la mercancía que llegó -->
+              <button type="button" class="btn btn-secondary" style="width: 100%; margin-top: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; border-color: var(--neon-green);" onclick="imprimirStickersDeEstaEntrada()">
+                🖨️ IMPRIMIR <span id="btnTxtCantStickers" style="color: var(--neon-green); font-size: 1.05rem; font-weight: 900;">50</span> STICKERS DE ESTA ENTRADA
+              </button>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Datos de Entrada y Cantidades -->
+          <div>
+            <div class="form-group">
+              <label>3. Bodega a donde Entra la Mercancía (Fija):</label>
+              <input type="text" class="form-control" value="🏢 Bodega 1 (Principal)" readonly style="font-weight: 700; font-size: 1.05rem; background: rgba(0, 255, 102, 0.08); color: var(--neon-green); border-color: rgba(0, 255, 102, 0.4); cursor: not-allowed;" title="Bodega fija de recepción única">
+              <input type="hidden" id="ingresoUbicacion" value="Bodega 1 (Principal)">
+              <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 4px;">
+                Toda la mercancía ingresa únicamente a Bodega 1 (Principal). Desde allí se realizan los traslados a los demás puntos.
+              </small>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Cantidad que Ingresa (Unidades):</label>
+                <input type="number" id="ingresoCantidad" class="form-control" value="50" min="1" style="font-size: 1.25rem; font-weight: 800; color: var(--neon-green);" oninput="calcularTotalIngreso()">
+              </div>
+              <div class="form-group">
+                <label>Costo Unitario ($):</label>
+                <input type="number" id="ingresoCosto" class="form-control" value="0" min="0" style="font-size: 1.25rem; font-weight: 800;" oninput="calcularTotalIngreso()">
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Proveedor (Opcional):</label>
+                <input type="text" id="ingresoProveedor" class="form-control" placeholder="Ej: HARVIC, LUMMY, Shenzhen Co.">
+              </div>
+              <div class="form-group">
+                <label>N° Factura / Lote / Guía:</label>
+                <input type="text" id="ingresoFactura" class="form-control" placeholder="Ej: FAC-8891 / Lote A">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Observaciones / Notas de Entrada:</label>
+              <input type="text" id="ingresoNotas" class="form-control" placeholder="Ej: Cajas selladas recibidas en buen estado">
+            </div>
+
+            <!-- Banner Resumen de Inversión -->
+            <div style="background: rgba(0,255,102,0.08); border: 1px solid var(--neon-green); border-radius: var(--radius-sm); padding: 14px; margin-top: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">TOTAL INVERSIÓN ENTRADA:</span>
+                <span id="previewTotalIngreso" style="font-size: 1.5rem; font-weight: 900; color: var(--neon-green);">$0</span>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px;">
+              <button class="btn btn-primary btn-lg" style="width: 100%;" onclick="confirmarIngresoMercancia()">
+                📥 CONFIRMAR ENTRADA Y SUMAR AL STOCK
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla de Historial de Entradas Recientes -->
+      <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📜</span> Historial de Entradas Recientes de Mercancía
+          </div>
+          <span id="badgeTotalEntradas" class="badge badge-stock">0 Entradas</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha & Hora</th>
+                <th>Código</th>
+                <th>Accesorio</th>
+                <th>Calidad</th>
+                <th>Cantidad</th>
+                <th>Bodega Destino</th>
+                <th>Proveedor</th>
+                <th>Factura / Lote</th>
+                <th>Costo Unit.</th>
+                <th>Total Inversión</th>
+                <th style="text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistorialEntradas">
+              <tr><td colspan="11" style="text-align: center; color: var(--text-muted); padding: 25px;">No hay registros de entradas recientes.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 2: MODO PISTOLA ULTRA-RÁPIDO
+         ========================================== -->
+    <section id="view-pistola" class="view-section">
+      <div class="scanner-hero">
+        <h2>⚡ MODO PISTOLA LECTORA DE CÓDIGOS DE BARRA</h2>
+        <p>Dispara a cualquier etiqueta o caja. El sistema consulta stock, precios y emite confirmación auditiva al instante.</p>
+        
+        <div class="scanner-input-box">
+          <input type="text" id="inputPistola" placeholder="🎯 DISPARA AQUÍ CON LA PISTOLA..." autocomplete="off">
+        </div>
+        
+        <label class="scanner-sound-toggle">
+          <input type="checkbox" id="chkSonido" checked> 🔊 Emitir sonido 'BIP' al escanear
+        </label>
+      </div>
+
+      <!-- Tarjeta del Producto Escaneado -->
+      <div id="resultadoEscaneo" class="card" style="display:none;">
+        <div class="card-header">
+          <div class="card-title" id="scanNombre">PRODUCTO ESCANEADO</div>
+          <span id="scanCodigoBadge" class="badge badge-code">CÓDIGO</span>
+        </div>
+        <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
+          <div style="background: #fff; padding: 12px; border-radius: 8px;">
+            <svg id="scanBarcodeSvg"></svg>
+          </div>
+          <div style="flex: 1; min-width: 250px;">
+            <div style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 6px;" id="scanCategoria"></div>
+            <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;" id="scanModelo"></div>
+            <div style="display: flex; gap: 16px; margin-bottom: 14px;">
+              <div>
+                <small style="color: var(--text-muted);">Tipo / Calidad</small>
+                <div style="font-size: 1.2rem; font-weight: 800;" id="scanCalidad">Original</div>
+              </div>
+              <div>
+                <small style="color: var(--text-muted);">Costo Unitario</small>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--neon-green);" id="scanCosto">$0</div>
+              </div>
+              <div>
+                <small style="color: var(--text-muted);">Stock Total</small>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--accent-cyan);" id="scanTotal">0 u</div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="imprimirEtiquetasDesdeEscaneo()">🖨️ Imprimir Etiquetas</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">EXISTENCIAS POR PUNTO FÍSICO:</h4>
+          <div id="scanUbicacionesBadges" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 3: NUEVA REMISIÓN / TRASLADO
+         ========================================== -->
+    <section id="view-traslado" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">🚚</span> Despacho y Remisión Oficial (Candado Antifugas)
+          </div>
+          <span class="badge badge-code" id="remisionConsecutivoProximo">#REM-2026-0001</span>
+        </div>
+
+        <div class="traslado-grid">
+          <!-- Columna Izquierda: Datos del Traslado -->
+          <div>
+            <div class="form-group">
+              <label>1. Bodega de Origen (De donde sale la mercancía):</label>
+              <select id="trasladoOrigen" class="form-control">
+                <option value="Bodega 1 (Principal)">Bodega 1 (Principal)</option>
+                <option value="Bodega 2 (Reserva)">Bodega 2 (Reserva)</option>
+                <option value="Bodega 3 (Accesorios)">Bodega 3 (Accesorios)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>2. Destino (Hacia dónde va):</label>
+              <select id="trasladoDestino" class="form-control">
+                <option value="Local 1">Local 1 (Mostrador)</option>
+                <option value="Local 2" selected>Local 2 (Mayoristas)</option>
+                <option value="Local 3">Local 3 (Exhibición)</option>
+                <option value="Bodega 1 (Principal)">Bodega 1 (Principal)</option>
+                <option value="Bodega 2 (Reserva)">Bodega 2 (Reserva)</option>
+                <option value="Bodega 3 (Accesorios)">Bodega 3 (Accesorios)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>3. Responsable del Despacho (Bodeguero):</label>
+              <input type="text" id="trasladoResponsable" class="form-control" value="Hugo / Bodeguero Central">
+            </div>
+
+            <div class="form-group">
+              <label>4. Agregar Producto con Pistola o Búsqueda:</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="trasladoInputPistola" class="form-control" placeholder="🎯 Dispara con la pistola aquí o escribe código..." style="font-family: monospace;">
+                <button class="btn btn-secondary" onclick="agregarProductoPorInputTraslado()">+ Agregar</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>O Selecciona de la lista:</label>
+              <div style="display: flex; gap: 8px;">
+                <select id="selectProductoTraslado" class="form-control"></select>
+                <input type="number" id="cantProductoTraslado" class="form-control" value="10" min="1" style="width: 90px;">
+                <button class="btn btn-primary" onclick="agregarItemManualTraslado()">Añadir</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Firma y Responsabilidad -->
+          <div>
+            <div class="form-group">
+              <label>Nombre de Quien Recibe en el Local:</label>
+              <input type="text" id="recibeNombre" class="form-control" placeholder="Ej: Camilo, Yorman, Pedro...">
+            </div>
+
+            <div class="form-group">
+              <label>Cédula / Identificación de Quien Recibe:</label>
+              <input type="text" id="recibeCedula" class="form-control" placeholder="Ej: 1032489001">
+            </div>
+
+            <div class="form-group">
+              <label>✍️ Firma Digital de Recibido Conforme (Trazar en tablet o mouse):</label>
+              <div class="signature-box">
+                <canvas id="firmaCanvas" class="signature-canvas" width="450" height="150"></canvas>
+                <div class="signature-actions">
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Usa el dedo o el lápiz táctil</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFirma()">🧹 Borrar Firma</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Observaciones / Notas:</label>
+              <input type="text" id="trasladoNotas" class="form-control" placeholder="Ej: Pedido urgente para vitrina principal">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de Artículos a Despachar -->
+        <div style="margin-top: 24px;">
+          <h3 style="font-size: 1rem; color: var(--text-heading); margin-bottom: 12px; display: flex; justify-content: space-between;">
+            <span>📋 Mercancía en la Remisión</span>
+            <span id="totalesRemisionPreview" style="color: var(--neon-green);">0 artículos • $0</span>
+          </h3>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Producto</th>
+                  <th style="width: 110px;">Cantidad</th>
+                  <th>Costo Unitario</th>
+                  <th>Subtotal</th>
+                  <th style="width: 60px;">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyItemsTraslado">
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">Aún no has agregado productos. Dispara con la pistola o selecciona arriba.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+            <button class="btn btn-primary btn-lg" onclick="confirmarYGuardarRemision()">
+              ✅ GENERAR REMISIÓN OFICIAL Y DESCONTAR STOCK
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 4: HISTORIAL DE REMISIONES
+         ========================================== -->
+    <section id="view-remisiones" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">📜</span> Historial de Remisiones y Comprobantes
+          </div>
+          <span id="totalRemisionesBadge" class="badge badge-stock">0 Remisiones</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>N° Remisión</th>
+                <th>Fecha & Hora</th>
+                <th>Origen</th>
+                <th>Destino</th>
+                <th>Artículos</th>
+                <th>Total ($)</th>
+                <th>Recibió Conforme</th>
+                <th>Firma</th>
+                <th>Comprobante</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistorialRemisiones">
+              <!-- Renderizado dinámico -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: CUENTAS DE LOCALES & DEUDAS
+         ========================================== -->
+    <section id="view-cuentas" class="view-section">
+      <div class="card-header" style="margin-bottom: 20px;">
+        <div class="card-title">
+          <span class="icon">💰</span> Cuentas Corrientes y Saldos Pendientes de Locales
+        </div>
+      </div>
+
+      <div class="locales-grid" id="contenedorCuentasLocales">
+        <!-- Renderizado dinámico de tarjetas por Local -->
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 6: PROVEEDORES
+         ========================================== -->
+    <section id="view-proveedores" class="view-section">
+      <!-- Tarjetas de Resumen Proveedores -->
+      <div class="metrics-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 20px;">
+        <div class="metric-card">
+          <div class="metric-label">Total Facturado en Entradas</div>
+          <div class="metric-value" id="provResumenTotal">$0</div>
+          <div class="metric-hint">Costo total de mercancía ingresada</div>
+        </div>
+        <div class="metric-card" style="border-left: 4px solid var(--neon-green);">
+          <div class="metric-label">Total Pagado / Abonado</div>
+          <div class="metric-value" id="provResumenAbonado" style="color: var(--neon-green);">$0</div>
+          <div class="metric-hint">Pagos realizados a proveedores</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Saldo Pendiente por Pagar</div>
+          <div class="metric-value" id="provResumenSaldo">$0</div>
+          <div class="metric-hint">Cuentas pendientes por cancelar</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="icon">🚢</span> Facturas de Proveedores & Cuentas por Pagar
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">
+            Se registran automáticamente con cada Ingreso de Mercancía
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Proveedor</th>
+                <th>N° Factura</th>
+                <th>Fecha Compra</th>
+                <th>Vencimiento</th>
+                <th>Total Factura</th>
+                <th>Abonado</th>
+                <th>Saldo Pendiente</th>
+                <th>Alerta Semáforo</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProveedoresChina">
+              <!-- Renderizado dinámico -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 7: PANEL DEL DUEÑO (DASHBOARD)
+         ========================================== -->
+    <section id="view-dashboard" class="view-section">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Inventario en Bodegas (Costo)</div>
+          <div class="metric-value" id="dashTotalCosto">$0</div>
+          <div class="metric-hint">Dinero invertido en mercancía</div>
+        </div>
+        <div class="metric-card cyan">
+          <div class="metric-label">Valor Precio Mayorista</div>
+          <div class="metric-value" id="dashTotalMayor">$0</div>
+          <div class="metric-hint">Potencial de venta</div>
+        </div>
+        <div class="metric-card gold">
+          <div class="metric-label">Deuda Total de Locales</div>
+          <div class="metric-value" id="dashDeudaLocales">$0</div>
+          <div class="metric-hint">Cuentas por cobrar en la calle</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Pagar a Proveedor</div>
+          <div class="metric-value" id="dashDeudaChina">$0</div>
+          <div class="metric-hint">Facturas pendientes de pago</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📍 Existencias por Punto Físico</div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ubicación</th>
+                  <th>Unidades</th>
+                  <th>Valor Costo</th>
+                  <th>Valor Mayorista</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyDashboardUbicaciones"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚠️ Alertas de Reposición (Stock Bajo)</div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Producto</th>
+                  <th>Mínimo</th>
+                  <th>Stock Actual</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAlertasStock"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       MODAL 1: NUEVO / EDITAR PRODUCTO CON CÓDIGO
+       ========================================== -->
+  <div id="modalProducto" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalProductoTitulo">✨ Registrar Nuevo Accesorio</h3>
+        <button class="btn-close" onclick="cerrarModal('modalProducto')">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label>Código de Barras (Único):</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="prodCodigo" class="form-control" placeholder="Ej: JYM-1009 o pistolea la caja..." style="font-family: monospace; font-size: 1.1rem;">
+          <button type="button" class="btn btn-secondary" onclick="generarNuevoCodigoAutomatico()">⚡ Generar</button>
+        </div>
+        <small style="color: var(--text-muted);">Puedes pistolear con la lectora el código que viene de fábrica en la caja del producto.</small>
+      </div>
+
+      <div style="text-align: center; margin: 12px 0; background: #fff; padding: 8px; border-radius: 6px;">
+        <svg id="previewBarcodeSvg"></svg>
+      </div>
+
+      <div class="form-group">
+        <label>Nombre del Accesorio / Producto:</label>
+        <input type="text" id="prodNombre" class="form-control" placeholder="Ej: Cargador 20W Carga Rápida Tipo C">
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Categoría:</label>
+          <select id="prodCategoria" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>Compatibilidad / Modelo:</label>
+          <input type="text" id="prodModelo" class="form-control" placeholder="Ej: iPhone 11 al 15, Universal...">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Calidad del Accesorio:</label>
+          <select id="prodCalidad" class="form-control" style="font-weight: 700;">
+            <option value="Original" selected>⭐ Original</option>
+            <option value="Réplica">⚡ Réplica</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Costo ($):</label>
+          <input type="number" id="prodCosto" class="form-control" value="0" placeholder="Ej: 15000">
+        </div>
+        <div class="form-group">
+          <label>Letras Claves (Proveedor):</label>
+          <input type="text" id="prodLetrasClave" class="form-control" placeholder="Ej: HV, SZ..." maxlength="15" style="text-transform: uppercase; font-weight: 800; font-family: monospace;">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Alerta de Stock Mínimo (Unidades):</label>
+        <input type="number" id="prodMinimo" class="form-control" value="20">
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px;">
+        <button type="button" id="btnEliminarProductoModal" class="btn btn-danger" style="display: none;" onclick="eliminarProductoDesdeModal()">
+          🗑️ Eliminar Producto
+        </button>
+        <div style="display: flex; gap: 10px; margin-left: auto;">
+          <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalProducto')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="guardarProducto()">💾 Guardar Producto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 2: IMPRESIÓN DE ETIQUETAS DE BARRAS
+       ========================================== -->
+  <div id="modalEtiquetas" class="modal-overlay">
+    <div class="modal-card" style="max-width: 780px;">
+      <div class="modal-header no-print">
+        <h3>🖨️ Imprimir Etiquetas con Código de Barras</h3>
+        <button class="btn-close" onclick="cerrarModal('modalEtiquetas')">&times;</button>
+      </div>
+
+      <div class="no-print" style="margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 220px;">
+          <label style="font-size: 0.8rem; color: var(--text-secondary);">Accesorio Seleccionado:</label>
+          <div id="etiquetaProdNombre" style="font-weight: 700; color: var(--text-heading); margin-top: 4px;"></div>
+          <div id="etiquetaProdCodigo" style="font-family: monospace; color: var(--neon-green);"></div>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-secondary);">Cantidad de Stickers:</label>
+          <input type="number" id="cantStickers" value="12" min="1" max="200" class="form-control" style="width: 100px;">
+        </div>
+
+        <button class="btn btn-secondary" onclick="generarVistaPreviaStickers()">🔄 Regenerar</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ MANDAR A IMPRIMIR</button>
+      </div>
+
+      <!-- Contenedor de Etiquetas Listas para Imprimir -->
+      <div id="contenedorStickersPrint" class="print-labels-container">
+        <!-- Generación de stickers -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 3: COMPROBANTE OFICIAL DE REMISIÓN
+       ========================================== -->
+  <div id="modalVerRemision" class="modal-overlay">
+    <div class="modal-card" style="max-width: 820px; background: #fff;">
+      <div class="no-print" style="display: flex; justify-content: space-between; margin-bottom: 14px;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalVerRemision')">Cerrar</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ IMPRIMIR COMPROBANTE OFICIAL</button>
+      </div>
+
+      <div id="comprobanteRemisionPrint" class="remision-oficial">
+        <!-- Plantilla oficial con firmas renderizada dinámicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 4: REGISTRAR ABONO DE LOCAL
+       ========================================== -->
+  <div id="modalAbono" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalAbonoTitulo">💵 Registrar Abono de Local</h3>
+        <button class="btn-close" onclick="cerrarModal('modalAbono')">&times;</button>
+      </div>
+
+      <input type="hidden" id="abonoLocalNombre">
+
+      <div class="form-group">
+        <label>Saldo Pendiente Actual:</label>
+        <div id="abonoSaldoActual" style="font-size: 1.5rem; font-weight: 800; color: var(--accent-red);">$0</div>
+      </div>
+
+      <div class="form-group">
+        <label>Monto a Abonar ($):</label>
+        <input type="number" id="abonoMonto" class="form-control" placeholder="Ej: 1500000" style="font-size: 1.2rem;">
+      </div>
+
+      <div class="form-group">
+        <label>Método de Pago:</label>
+        <select id="abonoMetodo" class="form-control">
+          <option value="Nequi">Nequi</option>
+          <option value="Efectivo">Efectivo en Caja</option>
+          <option value="Daviplata">Daviplata</option>
+          <option value="Bancolombia">Transferencia Bancaria</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Comprobante / Referencia de Pago:</label>
+        <input type="text" id="abonoComprobante" class="form-control" placeholder="Ej: M123891 Nequi">
+      </div>
+
+      <div class="form-group">
+        <label>Nota o Detalle:</label>
+        <input type="text" id="abonoNota" class="form-control" placeholder="Ej: Abono de ventas del fin de semana">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalAbono')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarAbono()">💾 Guardar Abono</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 5: ARTÍCULOS DE FACTURA DE PROVEEDOR
+       ========================================== -->
+  <div id="modalArticulosFacturaProveedor" class="modal-overlay">
+    <div class="modal-card" style="max-width: 780px;">
+      <div class="modal-header">
+        <h3 id="modalArticulosTitulo">📦 Artículos de la Factura</h3>
+        <button class="btn-close" onclick="cerrarModal('modalArticulosFacturaProveedor')">&times;</button>
+      </div>
+      <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 10px;">
+        <div>
+          <span style="font-weight: 800; color: var(--text-heading); font-size: 1rem;" id="modalArticulosProveedorTxt">Proveedor: -</span>
+          <span style="margin: 0 8px; color: var(--text-muted);">|</span>
+          <span class="badge badge-code" id="modalArticulosFacturaTxt">FAC: -</span>
+        </div>
+        <div id="modalArticulosFechaTxt" style="font-size: 0.85rem; color: var(--text-secondary);">Fecha: -</div>
+      </div>
+      <div class="table-container" style="max-height: 380px; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Accesorio / Producto</th>
+              <th>Calidad</th>
+              <th>Clave</th>
+              <th>Cant.</th>
+              <th>Costo Unit.</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyArticulosFactura"></tbody>
+        </table>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+        <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-secondary);" id="modalArticulosTotalUnidades">
+          Total Unidades: 0
+        </div>
+        <div style="font-size: 1.2rem; font-weight: 900; color: var(--neon-green);" id="modalArticulosTotalCOP">
+          Total: $0
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalArticulosFacturaProveedor')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 6: REGISTRAR ABONO / PAGO A PROVEEDOR
+       ========================================== -->
+  <div id="modalAbonoProveedor" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💵 Registrar Pago / Abono a Proveedor</h3>
+        <button class="btn-close" onclick="cerrarModal('modalAbonoProveedor')">&times;</button>
+      </div>
+      <input type="hidden" id="abonoProvFacturaId">
+      <div style="background: var(--bg-card); padding: 14px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="font-weight: 800; color: var(--text-heading); font-size: 1rem;" id="abonoProvNombreTxt">Proveedor: -</span>
+          <span class="badge badge-code" id="abonoProvFacturaNumTxt">Factura: -</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <label style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Saldo Pendiente Actual:</label>
+          <div id="abonoProvSaldoTxt" style="font-size: 1.4rem; font-weight: 900; color: var(--accent-red);">$0</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Monto a Pagar / Abonar ($):</label>
+        <input type="number" id="abonoProvMonto" class="form-control" placeholder="Ej: 500000" style="font-size: 1.2rem; font-weight: 700;">
+      </div>
+
+      <div class="form-group">
+        <label>Método de Pago:</label>
+        <select id="abonoProvMetodo" class="form-control">
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Bancolombia">Bancolombia</option>
+          <option value="Nequi">Nequi</option>
+          <option value="Daviplata">Daviplata</option>
+          <option value="Efectivo en Caja">Efectivo en Caja</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Comprobante / Referencia de Pago:</label>
+        <input type="text" id="abonoProvComprobante" class="form-control" placeholder="Ej: Comp #45920 Bancolombia">
+      </div>
+
+      <div class="form-group">
+        <label>Nota u Observación:</label>
+        <input type="text" id="abonoProvNota" class="form-control" placeholder="Ej: Abono 50% lote cargadores">
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button class="btn btn-secondary" onclick="cerrarModal('modalAbonoProveedor')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarAbonoProveedor()">💾 Confirmar Abono</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 7: EDITAR ENTRADA DE MERCANCÍA
+       ========================================== -->
+  <div id="modalEditarEntrada" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>✏️ Editar Entrada de Mercancía</h3>
+        <button class="btn-close" onclick="cerrarModal('modalEditarEntrada')">&times;</button>
+      </div>
+      <input type="hidden" id="editEntradaId">
+
+      <div style="background: var(--bg-card); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-weight: 800; color: var(--text-heading); font-size: 1.05rem;" id="editEntradaProductoTxt">Cargador iPhone 20W</span>
+          <span class="badge badge-code" id="editEntradaCodigoTxt">JYM-1002</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+          📍 Bodega: <b id="editEntradaBodegaTxt">Bodega 1 (Principal)</b>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Cantidad (Unidades):</label>
+          <input type="number" id="editEntradaCantidad" class="form-control" min="1" style="font-size: 1.15rem; font-weight: 800; color: var(--neon-green);" oninput="recalcularTotalEdicionEntrada()">
+        </div>
+        <div class="form-group">
+          <label>Costo Unitario ($):</label>
+          <input type="number" id="editEntradaCosto" class="form-control" min="0" style="font-size: 1.15rem; font-weight: 800;" oninput="recalcularTotalEdicionEntrada()">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Proveedor:</label>
+          <input type="text" id="editEntradaProveedor" class="form-control" placeholder="Ej: ALEJO">
+        </div>
+        <div class="form-group">
+          <label>N° Factura / Lote:</label>
+          <input type="text" id="editEntradaFactura" class="form-control" placeholder="Ej: FAC-2">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Observaciones / Notas:</label>
+        <input type="text" id="editEntradaNotas" class="form-control" placeholder="Ej: Detalles de la compra">
+      </div>
+
+      <!-- Banner de Total Recalculado -->
+      <div style="background: rgba(0,255,102,0.08); border: 1px solid var(--neon-green); border-radius: 6px; padding: 12px; margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">NUEVO TOTAL INVERSIÓN:</span>
+          <span id="editEntradaTotalCalculado" style="font-size: 1.4rem; font-weight: 900; color: var(--neon-green);">$0</span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px;">
+        <button class="btn btn-secondary" style="color: var(--accent-red); border-color: var(--accent-red);" onclick="eliminarEntradaMercanciaClick()">🗑️ Eliminar</button>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" onclick="cerrarModal('modalEditarEntrada')">Cancelar</button>
+          <button class="btn btn-primary" onclick="guardarEdicionEntradaMercancia()">💾 Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=2.3"></script>
+</body>
+</html>
