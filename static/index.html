@@ -4,7 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>JYM STORE — Sistema de Control & Inventario</title>
+  <meta name="theme-color" content="#00ff66">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JYM STORE">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="styles.css?v=2.1">
+  <link rel="stylesheet" href="agente.css?v=1.0">
   <!-- JsBarcode Offline Local -->
   <script src="jsbarcode.min.js"></script>
 </head>
@@ -381,7 +393,7 @@
             </div>
           </div>
 
-          <!-- Columna Derecha: Firma y Responsabilidad -->
+          <!-- Columna Derecha: Responsabilidad y Notas -->
           <div>
             <div class="form-group">
               <label>Nombre de Quien Recibe en el Local:</label>
@@ -391,17 +403,6 @@
             <div class="form-group">
               <label>Cédula / Identificación de Quien Recibe:</label>
               <input type="text" id="recibeCedula" class="form-control" placeholder="Ej: 1032489001">
-            </div>
-
-            <div class="form-group">
-              <label>✍️ Firma Digital de Recibido Conforme (Trazar en tablet o mouse):</label>
-              <div class="signature-box">
-                <canvas id="firmaCanvas" class="signature-canvas" width="450" height="150"></canvas>
-                <div class="signature-actions">
-                  <span style="font-size: 0.75rem; color: var(--text-muted);">Usa el dedo o el lápiz táctil</span>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFirma()">🧹 Borrar Firma</button>
-                </div>
-              </div>
             </div>
 
             <div class="form-group">
@@ -959,5 +960,6 @@
   </div>
 
   <script src="app.js?v=2.3"></script>
+  <script src="agente.js?v=1.0"></script>
 </body>
 </html>

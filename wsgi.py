@@ -10,6 +10,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 import database
+import agente_jym
 
 # Asegurar inicialización de la base de datos
 database.init_db()
@@ -244,6 +245,14 @@ def application(environ, start_response):
             try:
                 database.resetear_base_de_datos()
                 return respond_json({"ok": True, "mensaje": "Base de datos reiniciada a cero con éxito"})
+            except Exception as e:
+                return respond_json({"ok": False, "error": str(e)}, "500 Internal Server Error")
+
+        elif path == "/api/agente/chat":
+            try:
+                mensaje = data.get("mensaje", "")
+                respuesta = agente_jym.procesar_mensaje(mensaje)
+                return respond_json({"ok": True, "respuesta": respuesta})
             except Exception as e:
                 return respond_json({"ok": False, "error": str(e)}, "500 Internal Server Error")
 

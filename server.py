@@ -24,6 +24,7 @@ if sys.platform == "win32":
         pass
 
 import database
+import agente_jym
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -230,6 +231,14 @@ class JYMHandler(SimpleHTTPRequestHandler):
             try:
                 database.resetear_base_de_datos()
                 return self.send_json({"ok": True, "mensaje": "Base de datos reiniciada a cero con éxito"})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)}, status=500)
+
+        elif path == "/api/agente/chat":
+            try:
+                mensaje = data.get("mensaje", "")
+                respuesta = agente_jym.procesar_mensaje(mensaje)
+                return self.send_json({"ok": True, "respuesta": respuesta})
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)}, status=500)
 
