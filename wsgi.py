@@ -11,6 +11,7 @@ if BASE_DIR not in sys.path:
 
 import database
 import agente_jym
+import backup_export
 
 # Asegurar inicialización de la base de datos
 database.init_db()
@@ -132,6 +133,34 @@ def application(environ, start_response):
             if entrada:
                 return respond_json({"ok": True, "entrada": entrada})
             return respond_json({"ok": False, "error": "Entrada no encontrada"}, "404 Not Found")
+
+        elif path == "/api/backup/db":
+            try:
+                data_bytes, filename = backup_export.generar_backup_db_bytes()
+                start_response("200 OK", [
+                    ("Content-Type", "application/octet-stream"),
+                    ("Content-Disposition", f'attachment; filename="{filename}"'),
+                    ("Content-Length", str(len(data_bytes))),
+                    ("Access-Control-Allow-Origin", "*"),
+                    ("Cache-Control", "no-cache, no-store, must-revalidate"),
+                ])
+                return [data_bytes]
+            except Exception as e:
+                return respond_json({"ok": False, "error": str(e)}, "500 Internal Server Error")
+
+        elif path == "/api/export/excel":
+            try:
+                data_bytes, filename = backup_export.generar_excel_xlsx_bytes()
+                start_response("200 OK", [
+                    ("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                    ("Content-Disposition", f'attachment; filename="{filename}"'),
+                    ("Content-Length", str(len(data_bytes))),
+                    ("Access-Control-Allow-Origin", "*"),
+                    ("Cache-Control", "no-cache, no-store, must-revalidate"),
+                ])
+                return [data_bytes]
+            except Exception as e:
+                return respond_json({"ok": False, "error": str(e)}, "500 Internal Server Error")
 
         elif path == "/api/info":
             return respond_json({

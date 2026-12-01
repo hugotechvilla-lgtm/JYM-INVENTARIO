@@ -73,6 +73,12 @@
         <select id="filtroCategoria" class="filter-select" onchange="filtrarInventario()">
           <option value="TODAS">Todas las Categorías</option>
         </select>
+        <a href="/api/export/excel" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;" title="Descargar reporte completo en Excel (.xlsx)">
+          📊 Exportar Excel
+        </a>
+        <a href="/api/backup/db" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;" title="Descargar copia de seguridad completa de la base de datos (.db)">
+          💾 Copia de Seguridad
+        </a>
       </div>
 
       <div class="card">
@@ -574,6 +580,27 @@
           <div class="metric-label">Pagar a Proveedor</div>
           <div class="metric-value" id="dashDeudaChina">$0</div>
           <div class="metric-hint">Facturas pendientes de pago</div>
+        </div>
+      </div>
+
+      <!-- TARJETA DE RESPALDOS Y EXPORTACIÓN -->
+      <div class="card" style="margin-bottom: 20px; border-color: var(--border-highlight);">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-title">
+            <span class="icon">🛡️</span> Copias de Seguridad y Reporte en Excel
+          </div>
+          <span class="badge badge-stock">Respaldo 100% Seguro</span>
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
+          Descarga en cualquier momento toda tu información (Inventario, Bodegas, Proveedores, Cuentas Locales, Entradas y Remisiones) en <strong>Excel (.xlsx)</strong> o guarda una <strong>Copia de Seguridad (.db)</strong> completa en tu computador o celular.
+        </p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <a href="/api/export/excel" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            📊 Descargar Reporte Completo en Excel (.xlsx)
+          </a>
+          <a href="/api/backup/db" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            💾 Descargar Copia de Seguridad Total (.db)
+          </a>
         </div>
       </div>
 

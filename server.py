@@ -25,6 +25,7 @@ if sys.platform == "win32":
 
 import database
 import agente_jym
+import backup_export
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -135,6 +136,34 @@ class JYMHandler(SimpleHTTPRequestHandler):
             if entrada:
                 return self.send_json({"ok": True, "entrada": entrada})
             return self.send_json({"ok": False, "error": "Entrada no encontrada"}, status=404)
+
+        elif path == "/api/backup/db":
+            try:
+                data_bytes, filename = backup_export.generar_backup_db_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(data_bytes)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                super().end_headers()
+                self.wfile.write(data_bytes)
+                return
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)}, status=500)
+
+        elif path == "/api/export/excel":
+            try:
+                data_bytes, filename = backup_export.generar_excel_xlsx_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(data_bytes)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                super().end_headers()
+                self.wfile.write(data_bytes)
+                return
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)}, status=500)
 
         elif path == "/api/info":
             return self.send_json({
