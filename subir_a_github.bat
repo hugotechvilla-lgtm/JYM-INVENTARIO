@@ -7,6 +7,7 @@ echo ======================================================
 
 git init 2>nul
 git add .
+git reset HEAD datos/ 2>nul
 git commit -m "Actualizacion JYM STORE & INVENTARIO" 2>nul
 git branch -M main
 

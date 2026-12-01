@@ -3,3 +3,9 @@ __pycache__/
 .idea/
 .vscode/
 
+# Proteger la base de datos para que las actualizaciones de código NUNCA borren datos reales
+datos/*.db
+datos/*.db-journal
+datos/*.db-wal
+datos/*.db-shm
+datos/*.bak
