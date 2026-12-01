@@ -1101,7 +1101,7 @@ async function cargarHistorialRemisiones() {
       badge.textContent = `${data.remisiones.length} Remisiones`;
 
       if (data.remisiones.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 25px;">No se han emitido remisiones aún.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 25px;">No se han emitido remisiones aún.</td></tr>`;
         return;
       }
 
@@ -1115,9 +1115,6 @@ async function cargarHistorialRemisiones() {
           <td><span class="badge badge-stock">${r.total_articulos} u</span></td>
           <td style="font-weight: 800; color: var(--neon-green);">$${r.total_valor.toLocaleString()}</td>
           <td>${r.recibe_nombre || 'Sin registrar'}<br><small style="color:var(--text-muted)">CC: ${r.recibe_cedula || '-'}</small></td>
-          <td>
-            ${r.firma_digital ? `<img src="${r.firma_digital}" style="height: 30px; background: #fff; padding: 2px; border-radius: 4px;">` : '<span style="color:var(--text-muted)">-</span>'}
-          </td>
           <td>
             <button class="btn btn-primary btn-sm" onclick="verRemisionOficial(${r.id})">🖨️ Ver Remisión</button>
           </td>
