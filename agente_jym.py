@@ -113,9 +113,7 @@ def _formatear_detalle_producto(p):
     total = p.get("stock_total", 0) or 0
     stocks = p.get("stocks", {})
     
-    b1 = stocks.get("Bodega 1 (Principal)", 0)
-    b2 = stocks.get("Bodega 2 (Reserva)", 0)
-    b3 = stocks.get("Bodega 3 (Accesorios)", 0)
+    bp = stocks.get("Bodega Principal", 0)
     l1 = stocks.get("Local 1", 0)
     l2 = stocks.get("Local 2", 0)
     l3 = stocks.get("Local 3", 0)
@@ -130,7 +128,7 @@ def _formatear_detalle_producto(p):
     return (
         f"📦 **{p.get('nombre', 'Sin Nombre')}** `[{p.get('codigo', 'S/C')}]`\n"
         f"• Estado: **{estado}** | Total físico: **{total:,} unidades**\n"
-        f"• 🏢 **Bodegas:** B1 (Principal): **{b1}** | B2: **{b2}** | B3: **{b3}**\n"
+        f"• 🏢 **Bodega Principal:** **{bp}**\n"
         f"• 🏬 **Locales:** Local 1: **{l1}** | Local 2: **{l2}** | Local 3: **{l3}**\n"
         f"• 💵 **Precios:** Mayorista: **${precio_mayor:,.0f}** | Detal: **${precio_detal:,.0f}** (Costo: ${costo:,.0f})\n"
         f"• Calidad: {calidad} | Modelo: {p.get('modelo_compatibilidad', 'Universal')}"
@@ -345,7 +343,7 @@ def _consultar_gemini(mensaje_usuario, api_key):
     for p in prods[:60]:
         stocks = p.get("stocks", {})
         resumen_prods.append(
-            f"Cod:{p.get('codigo')} | {p.get('nombre')} | Total:{p.get('stock_total')} (B1:{stocks.get('Bodega 1 (Principal)', 0)}, L1:{stocks.get('Local 1', 0)}, L2:{stocks.get('Local 2', 0)}) | Precios Mayor:${p.get('precio_mayorista', 0):,.0f} Detal:${p.get('precio_detal', 0):,.0f}"
+            f"Cod:{p.get('codigo')} | {p.get('nombre')} | Total:{p.get('stock_total')} (Bodega Principal:{stocks.get('Bodega Principal', 0)}, L1:{stocks.get('Local 1', 0)}, L2:{stocks.get('Local 2', 0)}) | Precios Mayor:${p.get('precio_mayorista', 0):,.0f} Detal:${p.get('precio_detal', 0):,.0f}"
         )
         
     contexto = (

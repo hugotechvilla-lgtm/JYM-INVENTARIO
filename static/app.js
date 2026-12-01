@@ -192,21 +192,19 @@ function renderizarTablaInventario(lista) {
 
   if (lista.length === 0) {
     if (productosCache.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; padding: 40px 20px;">
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 40px 20px;">
         <div style="font-size: 2.2rem; margin-bottom: 8px;">📦</div>
         <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-heading); margin-bottom: 6px;">Inventario sin productos</div>
         <div style="font-size: 0.85rem; color: var(--text-muted);">Ingresa la mercancía a bodega desde la pestaña <strong>📥 Ingreso de Mercancía</strong> escaneando con la pistola o generando el código.</div>
       </td></tr>`;
     } else {
-      tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; color: var(--text-muted); padding: 25px;">No se encontraron productos coincidentes con la búsqueda.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; color: var(--text-muted); padding: 25px;">No se encontraron productos coincidentes con la búsqueda.</td></tr>`;
     }
     return;
   }
 
   lista.forEach(p => {
-    const b1 = p.stocks["Bodega 1 (Principal)"] || 0;
-    const b2 = p.stocks["Bodega 2 (Reserva)"] || 0;
-    const b3 = p.stocks["Bodega 3 (Accesorios)"] || 0;
+    const bp = p.stocks["Bodega Principal"] || 0;
     const l1 = p.stocks["Local 1"] || 0;
     const l2 = p.stocks["Local 2"] || 0;
     const l3 = p.stocks["Local 3"] || 0;
@@ -225,9 +223,7 @@ function renderizarTablaInventario(lista) {
           ? '<span class="badge" style="background: rgba(0,255,102,0.15); color: var(--neon-green); border: 1px solid var(--neon-green);">⭐ Original</span>' 
           : '<span class="badge" style="background: rgba(255,190,11,0.15); color: var(--accent-gold); border: 1px solid var(--accent-gold);">⚡ Réplica</span>'}
       </td>
-      <td style="font-weight: 700; color: ${b1 > 0 ? 'var(--neon-green)' : 'var(--text-muted)'};">${b1}</td>
-      <td style="font-weight: 700; color: ${b2 > 0 ? 'var(--text-heading)' : 'var(--text-muted)'};">${b2}</td>
-      <td style="font-weight: 700; color: ${b3 > 0 ? 'var(--accent-cyan)' : 'var(--text-muted)'};">${b3}</td>
+      <td style="font-weight: 700; color: ${bp > 0 ? 'var(--neon-green)' : 'var(--text-muted)'};">${bp}</td>
       <td>${l1}</td>
       <td>${l2}</td>
       <td>${l3}</td>

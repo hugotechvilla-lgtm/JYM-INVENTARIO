@@ -14,9 +14,7 @@ os.makedirs(DATOS_DIR, exist_ok=True)
 DB_PATH = os.path.join(DATOS_DIR, "jym.db")
 
 UBICACIONES = [
-    "Bodega 1 (Principal)",
-    "Bodega 2 (Reserva)",
-    "Bodega 3 (Accesorios)",
+    "Bodega Principal",
     "Local 1",
     "Local 2",
     "Local 3"
@@ -216,6 +214,35 @@ def init_db():
             INSERT OR IGNORE INTO cuentas_locales (local, saldo_deuda, total_despachado, total_abonado, ultima_actualizacion)
             VALUES (?, 0, 0, 0, ?)
         """, (loc, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    conn.commit()
+
+    # Migrar automáticamente bodegas antiguas (Bodega 1/2/3) a "Bodega Principal"
+    bodegas_antiguas = ("Bodega 1 (Principal)", "Bodega 2 (Reserva)", "Bodega 3 (Accesorios)")
+    c.execute("""
+        SELECT DISTINCT producto_id FROM stock_ubicaciones
+        WHERE ubicacion IN (?, ?, ?)
+    """, bodegas_antiguas)
+    pids_migrar = [r["producto_id"] for r in c.fetchall()]
+    for pid_m in pids_migrar:
+        c.execute("""
+            SELECT COALESCE(SUM(cantidad), 0) FROM stock_ubicaciones
+            WHERE producto_id = ? AND ubicacion IN (?, ?, ?, 'Bodega Principal')
+        """, (pid_m, *bodegas_antiguas))
+        total_bodega = int(c.fetchone()[0] or 0)
+        c.execute("""
+            DELETE FROM stock_ubicaciones
+            WHERE producto_id = ? AND ubicacion IN (?, ?, ?)
+        """, (pid_m, *bodegas_antiguas))
+        c.execute("""
+            INSERT OR REPLACE INTO stock_ubicaciones (producto_id, ubicacion, cantidad)
+            VALUES (?, 'Bodega Principal', ?)
+        """, (pid_m, total_bodega))
+
+    c.execute("UPDATE entradas_mercancia SET ubicacion = 'Bodega Principal' WHERE ubicacion IN (?, ?, ?)", bodegas_antiguas)
+    c.execute("UPDATE remisiones SET origen = 'Bodega Principal' WHERE origen IN (?, ?, ?)", bodegas_antiguas)
+    c.execute("UPDATE remisiones SET destino = 'Bodega Principal' WHERE destino IN (?, ?, ?)", bodegas_antiguas)
+    c.execute("UPDATE movimientos_kardex SET origen = 'Bodega Principal' WHERE origen IN (?, ?, ?)", bodegas_antiguas)
+    c.execute("UPDATE movimientos_kardex SET destino = 'Bodega Principal' WHERE destino IN (?, ?, ?)", bodegas_antiguas)
     conn.commit()
 
     # Sincronizar automáticamente cualquier entrada previa a la tabla de facturas de proveedores
@@ -927,7 +954,9 @@ def registrar_entrada_mercancia(data):
     letras_clave = data.get("letras_clave", "").strip().upper()
     costo = int(data.get("costo", 0) or data.get("costo_unitario", 0))
     cantidad = int(data.get("cantidad", 1))
-    ubicacion = data.get("ubicacion", "Bodega 1 (Principal)")
+    ubicacion = data.get("ubicacion", "Bodega Principal")
+    if ubicacion in ("Bodega 1 (Principal)", "Bodega 2 (Reserva)", "Bodega 3 (Accesorios)"):
+        ubicacion = "Bodega Principal"
     proveedor = data.get("proveedor", "").strip()
     numero_factura = data.get("numero_factura", "").strip()
     observaciones = data.get("observaciones", "").strip()

@@ -342,7 +342,7 @@ def run_server(port=5000):
     print(f"📱 En tu Celular / Tablet:     http://{ip}:{port}")
     print("=" * 65)
     print("⚡ Módulo de Código de Barras y Pistola: LISTO")
-    print("📦 Multi-Bodega (3 Bodegas + 3 Locales): LISTO")
+    print("📦 Inventario (Bodega Principal + 3 Locales): LISTO")
     print("🚚 Remisiones con Firma Digital:         LISTO")
     print("💰 Cuentas Corrientes y Abonos:          LISTO")
     print("=" * 65 + "\n")

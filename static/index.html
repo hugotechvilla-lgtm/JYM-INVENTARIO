@@ -84,7 +84,7 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">
-            <span class="icon">📦</span> Stock por Ubicación (3 Bodegas & 3 Locales)
+            <span class="icon">📦</span> Stock por Ubicación (Bodega Principal & 3 Locales)
           </div>
           <span id="contadorProductos" class="badge badge-stock">8 Productos</span>
         </div>
@@ -96,9 +96,7 @@
                 <th>Accesorio / Modelo</th>
                 <th>Categoría</th>
                 <th>Calidad</th>
-                <th>Bodega 1<br><small style="color:var(--text-muted)">Principal</small></th>
-                <th>Bodega 2<br><small style="color:var(--text-muted)">Reserva</small></th>
-                <th>Bodega 3<br><small style="color:var(--text-muted)">Accesorios</small></th>
+                <th>Bodega Principal</th>
                 <th>Local 1</th>
                 <th>Local 2</th>
                 <th>Local 3</th>
@@ -201,10 +199,10 @@
           <div>
             <div class="form-group">
               <label>3. Bodega a donde Entra la Mercancía (Fija):</label>
-              <input type="text" class="form-control" value="🏢 Bodega 1 (Principal)" readonly style="font-weight: 700; font-size: 1.05rem; background: rgba(0, 255, 102, 0.08); color: var(--neon-green); border-color: rgba(0, 255, 102, 0.4); cursor: not-allowed;" title="Bodega fija de recepción única">
-              <input type="hidden" id="ingresoUbicacion" value="Bodega 1 (Principal)">
+              <input type="text" class="form-control" value="🏢 Bodega Principal" readonly style="font-weight: 700; font-size: 1.05rem; background: rgba(0, 255, 102, 0.08); color: var(--neon-green); border-color: rgba(0, 255, 102, 0.4); cursor: not-allowed;" title="Bodega fija de recepción única">
+              <input type="hidden" id="ingresoUbicacion" value="Bodega Principal">
               <small style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 4px;">
-                Toda la mercancía ingresa únicamente a Bodega 1 (Principal). Desde allí se realizan los traslados a los demás puntos.
+                Toda la mercancía ingresa únicamente a Bodega Principal. Desde allí se realizan los traslados a los locales.
               </small>
             </div>
 
@@ -358,9 +356,10 @@
             <div class="form-group">
               <label>1. Bodega de Origen (De donde sale la mercancía):</label>
               <select id="trasladoOrigen" class="form-control">
-                <option value="Bodega 1 (Principal)">Bodega 1 (Principal)</option>
-                <option value="Bodega 2 (Reserva)">Bodega 2 (Reserva)</option>
-                <option value="Bodega 3 (Accesorios)">Bodega 3 (Accesorios)</option>
+                <option value="Bodega Principal">Bodega Principal</option>
+                <option value="Local 1">Local 1 (Mostrador)</option>
+                <option value="Local 2">Local 2 (Mayoristas)</option>
+                <option value="Local 3">Local 3 (Exhibición)</option>
               </select>
             </div>
 
@@ -370,9 +369,7 @@
                 <option value="Local 1">Local 1 (Mostrador)</option>
                 <option value="Local 2" selected>Local 2 (Mayoristas)</option>
                 <option value="Local 3">Local 3 (Exhibición)</option>
-                <option value="Bodega 1 (Principal)">Bodega 1 (Principal)</option>
-                <option value="Bodega 2 (Reserva)">Bodega 2 (Reserva)</option>
-                <option value="Bodega 3 (Accesorios)">Bodega 3 (Accesorios)</option>
+                <option value="Bodega Principal">Bodega Principal</option>
               </select>
             </div>
 
@@ -937,7 +934,7 @@
           <span class="badge badge-code" id="editEntradaCodigoTxt">JYM-1002</span>
         </div>
         <div style="font-size: 0.85rem; color: var(--text-secondary);">
-          📍 Bodega: <b id="editEntradaBodegaTxt">Bodega 1 (Principal)</b>
+          📍 Bodega: <b id="editEntradaBodegaTxt">Bodega Principal</b>
         </div>
       </div>
 
